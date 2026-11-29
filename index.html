@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SKOKI QUIZ PRO - System Teleturnieju</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-display { font-family: 'Oswald', sans-serif; }
+        
+        /* Animacje dla ekranu scenicznego */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 25px rgba(56, 189, 248, 0.35); }
+            50% { box-shadow: 0 0 45px rgba(56, 189, 248, 0.7); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-glow { animation: pulseGlow 3s infinite; }
+        .animate-shake { animation: shake 0.45s ease-in-out; }
+        .animate-pop { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        /* Własny scrollbar dla reżyserki */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen overflow-x-hidden selection:bg-sky-500 selection:text-white">
+
+    <!-- ==================== EKRAN WYBORU TRYBU PRACY ==================== -->
+    <div id="modeSelector" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-8 bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950">
+        <div class="max-w-4xl w-full text-center space-y-6 animate-pop">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs sm:text-sm font-semibold tracking-wider uppercase">
+                <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+                System Realizatorski YouTube Live / Studio
+            </div>
+            
+            <h1 class="font-display text-4xl sm:text-6xl font-bold tracking-tight uppercase text-white">
+                Wielki Teleturniej <span class="text-sky-400">Skoków Narciarskich</span>
+            </h1>
+            <p class="text-slate-300 max-w-2xl mx-auto text-sm sm:text-base">
+                Otwórz aplikację w dwóch oknach lub na dwóch monitorach. <strong class="text-white">Panel Reżyserki</strong> służy do sterowania grą, punktami i dźwiękiem, a <strong class="text-sky-300">Ekran Sceniczny</strong> wyświetla czystą grafikę dla uczestników i kamer.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 text-left">
+                <!-- Karta Reżyserka -->
+                <div class="bg-slate-900/90 border border-slate-800 hover:border-amber-400/60 rounded-2xl p-6 flex flex-col justify-between transition-all shadow-xl">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl font-bold">🎛️</div>
+                        <h2 class="text-2xl font-bold text-white">1. Panel Reżyserki (Obsługa)</h2>
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            Pełny podgląd poprawnych odpowiedzi, sterowanie rundami, dodawanie graczy, stoper, wyzwalanie wyzwań fizycznych oraz bank efektów dźwiękowych (gong, poprawna odpowiedź, błąd, fanfary).
+                        </p>
+                    </div>
+                    <button onclick="selectMode('control')" class="mt-6 w-full py-3.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-base transition cursor-pointer shadow-lg shadow-amber-500/20">
+                        Uruchom Panel Reżyserki →
+                    </button>
+                </div>
+
+                <!-- Karta Ekran Sceniczny -->
+                <div class="bg-slate-900/90 border border-slate-800 hover:border-sky-400/60 rounded-2xl p-6 flex flex-col justify-between transition-all shadow-xl">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center text-2xl font-bold">📺</div>
+                        <h2 class="text-2xl font-bold text-white">2. Ekran Sceniczny (Widzowie & Gracze)</h2>
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            Czysty ekran telewizyjny bez spoilerów. Wyświetla aktualne pytanie, warianty A/B/C/D, odliczanie czasu, karty wyzwań fizycznych oraz tablicę wyników na żywo.
+                        </p>
+                    </div>
+                    <button onclick="selectMode('stage')" class="mt-6 w-full py-3.5 px-5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-base transition cursor-pointer shadow-lg shadow-sky-500/20">
+                        Uruchom Ekran Sceniczny →
+                    </button>
+                </div>
+            </div>
+
+            <div class="pt-4">
+                <button onclick="openStagePopup()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer">
+                    🪟 Otwórz Ekran Sceniczny w osobnym oknie i wejdź do Reżyserki
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PANEL REŻYSERKI (OBSŁUGA) ==================== -->
+    <div id="controlView" class="hidden min-h-screen flex flex-col">
+        <!-- Górny pasek reżyserki -->
+        <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+            <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 font-bold text-xs uppercase tracking-wider border border-amber-500/30">REŻYSERKA</span>
+                <h1 class="font-display text-xl font-bold tracking-wide text-white uppercase">Skoki Quiz Pro</h1>
+                <span id="syncStatus" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">● Synchronizacja aktywna</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openStagePopup()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition cursor-pointer">
+                    📺 Otwórz 2. Ekran
+                </button>
+                <button onclick="setStageOverlay('intro')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+                    🎬 Ekran Czołówki
+                </button>
+                <button onclick="setStageOverlay('standings')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+                    🏆 Tabela Wyników
+                </button>
+                <button onclick="setStageOverlay('game')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer">
+                    🎯 Widok Pytania/Wyzwania
+                </button>
+                <button onclick="resetFullGame()" class="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-300 text-xs font-semibold border border-rose-800 transition cursor-pointer">
+                    Reset Gry
+                </button>
+            </div>
+        </header>
+
+        <!-- Główna siatka reżyserki -->
+        <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1600px] w-full mx-auto">
+            
+            <!-- LEWA KOLUMNA (3/12): Uczestnicy i Punktacja -->
+            <section class="lg:col-span-3 space-y-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-300">👥 Zawodnicy & Punkty</h2>
+                        <span class="text-xs text-slate-500">Kliknij, by ustawić aktywnego</span>
+                    </div>
+
+                    <div id="controlPlayersList" class="space-y-3">
+                        <!-- Lista zawodników generowana dynamicznie -->
+                    </div>
+
+                    <!-- Dodawanie zawodnika -->
+                    <form onsubmit="addPlayer(event)" class="pt-2 border-t border-slate-800 flex gap-2">
+                        <input id="newPlayerName" type="text" placeholder="Imię / ksywka..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+                        <button type="submit" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm cursor-pointer">+</button>
+                    </form>
+                </div>
+
+                <!-- Szybki kalkulator Belka / Wiatr / Vabank -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <h2 class="font-bold text-sm uppercase tracking-wider text-amber-400">⚡ Modyfikatory Aktywnego Gracza</h2>
+                    <p class="text-xs text-slate-400">Szybkie korekty za belkę, wiatr lub finałowy Vabank.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="applyActiveModifier('double')" class="p-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold cursor-pointer">
+                            🔥 VABANK WYGRANY (x2)
+                        </button>
+                        <button onclick="applyActiveModifier('zero')" class="p-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold cursor-pointer">
+                            💥 VABANK SPALONY (0 pkt)
+                        </button>
+                        <button onclick="adjustActiveScore(5)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
+                            +5 pkt (Rekompensata)
+                        </button>
+                        <button onclick="adjustActiveScore(-5)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
+                            -5 pkt (Kara / Belka)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Soundboard -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-bold text-sm uppercase tracking-wider text-purple-400">🔊 Efekty Dźwiękowe</h2>
+                        <span class="text-[11px] text-slate-500">WebAudio Synth</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="playSound('correct')" class="p-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-bold cursor-pointer">
+                            ✅ Dobra odp.
+                        </button>
+                        <button onclick="playSound('wrong')" class="p-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-xs font-bold cursor-pointer">
+                            ❌ Błąd / Dyskwalifikacja
+                        </button>
+                        <button onclick="playSound('challenge')" class="p-2.5 rounded-xl bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300 text-xs font-bold cursor-pointer">
+                            🚨 Alarm Wyzwania
+                        </button>
+                        <button onclick="playSound('fanfare')" class="p-2.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-xs font-bold cursor-pointer">
+                            🏆 Fanfary / Rekord
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ŚRODKOWA KOLUMNA (5/12): Sterowanie Aktualnym Pytaniem / Wyzwaniem -->
+            <section class="lg:col-span-5 space-y-4">
+                <!-- Stoper i Sterowanie Czasem -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-slate-400 block">Stoper sceniczny</span>
+                        <div id="controlTimerDisplay" class="font-display text-4xl font-bold text-sky-400">00:30</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="setTimer(15)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">15s</button>
+                        <button onclick="setTimer(30)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">30s</button>
+                        <button onclick="setTimer(45)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">45s</button>
+                        <button id="timerToggleBtn" onclick="toggleTimer()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm cursor-pointer">
+                            ▶ Start
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Podgląd Reżyserski Aktualnej Karty -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="controlItemBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                            Runda 1 • Pytanie
+                        </span>
+                        <span id="controlItemPoints" class="text-sm font-bold text-amber-400">+10 pkt</span>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Treść na ekranie uczestników:</label>
+                        <div id="controlQuestionText" class="text-lg sm:text-xl font-bold text-white bg-slate-950 p-4 rounded-xl border border-slate-800">
+                            Wybierz pytanie lub wyzwanie z listy po prawej stronie.
+                        </div>
+                    </div>
+
+                    <!-- Opcje A B C D (jeśli są) -->
+                    <div id="controlOptionsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2 hidden">
+                        <!-- Generowane dynamicznie -->
+                    </div>
+
+                    <!-- Odpowiedź / Instrukcja dla prowadzącego (TYLKO W REŻYSERCE) -->
+                    <div class="bg-amber-950/30 border border-amber-500/30 rounded-xl p-4 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">🔒 Tajna odpowiedź / Kryteria oceny (Widzi tylko obsługa):</span>
+                            <button onclick="openEditModal(state.currentItem?.id)" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold border border-amber-500/40 cursor-pointer">
+                                ✏️ Edytuj to pytanie
+                            </button>
+                        </div>
+                        <p id="controlSecretAnswer" class="text-base font-bold text-amber-200">
+                            —
+                        </p>
+                        <p id="controlHostTip" class="text-xs text-amber-300/80 italic pt-1">
+                            —
+                        </p>
+                    </div>
+
+                    <!-- Przyciski akcji na ekranie głównym -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                        <button onclick="revealAnswerOnStage()" class="col-span-2 py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer shadow-lg shadow-sky-500/20">
+                            👁️ Odsłoń Odpowiedź na Ekranie
+                        </button>
+                        <button onclick="markResult('correct')" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition cursor-pointer">
+                            ✅ Zalicz (+Pkt)
+                        </button>
+                        <button onclick="markResult('wrong')" class="py-3 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition cursor-pointer">
+                            ❌ Błąd (-Pkt)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Szybki własny komunikat na pasek TV -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400">📢 Pasek informacyjny na dole ekranu (Breaking News / Belka):</label>
+                    <div class="flex gap-2">
+                        <input id="tickerInput" type="text" value="PUCHAR ŚWIATA W WIEDZY • RUNDA NA ŻYWO • UWAGA NA PRZELICZNIKI ZA WIATR!" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        <button onclick="updateTicker()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-400 border border-slate-700 cursor-pointer">
+                            Aktualizuj
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PRAWA KOLUMNA (4/12): Bank Pytań, Wyzwań i Kreator -->
+            <section class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col max-h-[85vh]">
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                    <h2 class="font-bold text-sm uppercase tracking-wider text-white">📚 Scenariusz & Bank Pytań</h2>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="restoreDefaultBank()" title="Przywróć domyślną bazę pytań" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 cursor-pointer">
+                            ↺ Domyślne
+                        </button>
+                        <button onclick="openNewItemForm()" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold border border-sky-500/30 cursor-pointer">
+                            + Dodaj nowe
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtry rund -->
+                <div class="flex flex-wrap gap-1.5 py-3 border-b border-slate-800">
+                    <button onclick="filterBank('all')" class="filter-btn px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 text-xs font-bold cursor-pointer" data-filter="all">Wszystkie</button>
+                    <button onclick="filterBank('r1')" class="filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer" data-filter="r1">R1: Rozgrzewka</button>
+                    <button onclick="filterBank('r2')" class="filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer" data-filter="r2">R2: Pułapki</button>
+                    <button onclick="filterBank('challenge')" class="filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 text-xs font-semibold cursor-pointer" data-filter="challenge">🔥 Wyzwania</button>
+                    <button onclick="filterBank('r4')" class="filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-rose-300 text-xs font-semibold cursor-pointer" data-filter="r4">R4: Finał</button>
+                </div>
+
+                <!-- Formularz dodawania i edycji pytania/wyzwania -->
+                <div id="customItemForm" class="hidden bg-slate-950 border border-sky-500/40 rounded-xl p-3.5 my-3 space-y-2.5 shadow-xl">
+                    <div class="flex items-center justify-between">
+                        <span id="formHeaderTitle" class="text-xs font-bold text-sky-400 uppercase">Nowe pytanie lub wyzwanie</span>
+                        <button onclick="closeCustomForm()" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 cursor-pointer">✕</button>
+                    </div>
+                    <input type="hidden" id="editingItemId" value="">
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Kategoria / Runda</label>
+                            <select id="customType" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                                <option value="r1">Runda 1 - Rozgrzewka</option>
+                                <option value="r2">Runda 2 - Pułapki FIS</option>
+                                <option value="challenge">🔥 Wyzwanie Fizyczne / Studio</option>
+                                <option value="r4">Runda 4 - Finał Vabank</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Własna etykieta (opcjonalnie)</label>
+                            <input id="customTypeName" type="text" placeholder="np. Wyzwanie Telemark" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Treść pytania lub opis wyzwania *</label>
+                        <textarea id="customQuestion" rows="2" placeholder="Wpisz treść wyświetlaną na ekranie..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Opcje A, B, C, D (oddzielone przecinkiem, zostaw puste dla pytania otwartego/wyzwania)</label>
+                        <input id="customOptions" type="text" placeholder="np. A: Małysz, B: Stoch, C: Kubacki, D: Żyła" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Poprawna odpowiedź / Kryteria zaliczenia wyzwania *</label>
+                        <input id="customAnswer" type="text" placeholder="Wpisz odpowiedź lub warunek zaliczenia..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Wskazówka dla prowadzącego (tylko w reżyserce)</label>
+                        <input id="customTip" type="text" placeholder="np. Odliczaj ostatnie 5 sekund na głos..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1">
+                        <div class="w-28">
+                            <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Punkty</label>
+                            <input id="customPoints" type="number" value="15" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-bold">
+                        </div>
+                        <button onclick="saveCustomItem()" class="flex-1 self-end bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg py-2 cursor-pointer transition">
+                            💾 Zapisz zmiany
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista pytań do kliknięcia -->
+                <div id="bankList" class="flex-1 overflow-y-auto space-y-2 pt-3 pr-1">
+                    <!-- Generowane dynamicznie -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== EKRAN SCENICZNY (WIDZOWIE I UCZESTNICY) ==================== -->
+    <div id="stageView" class="hidden min-h-screen flex flex-col justify-between bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-sky-950 via-slate-950 to-black text-white relative overflow-hidden select-none">
+        
+        <!-- Dekoracyjne linie skoczni w tle -->
+        <div class="pointer-events-none absolute inset-0 opacity-20">
+            <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-sky-500 blur-3xl"></div>
+            <div class="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full bg-indigo-600 blur-3xl"></div>
+        </div>
+
+        <!-- Górny HUD telewizyjny -->
+        <header class="relative z-10 flex items-center justify-between px-6 sm:px-10 py-5 border-b border-white/10 bg-slate-950/60 backdrop-blur-md">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-2xl shadow-lg shadow-sky-500/30">
+                    ⛷️
+                </div>
+                <div>
+                    <div class="text-xs font-bold uppercase tracking-[0.25em] text-sky-400">Edycja Specjalna YouTube</div>
+                    <div class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide">Wielki Quiz Skoków Narciarskich</div>
+                </div>
+            </div>
+
+            <!-- Stoper na ekranie głównym -->
+            <div id="stageTimerBox" class="flex items-center gap-4 bg-slate-900/90 border border-sky-400/30 px-6 py-2.5 rounded-2xl shadow-xl">
+                <span class="text-xs uppercase tracking-widest text-slate-400 font-bold">Czas</span>
+                <span id="stageTimerDisplay" class="font-display text-4xl sm:text-5xl font-bold text-white tabular-nums">00:30</span>
+            </div>
+        </header>
+
+        <!-- ŚRODEK EKRANU SCENICZNEGO -->
+        <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-6 sm:px-12 py-6 max-w-6xl w-full mx-auto">
+            
+            <!-- TRYB 1: CZOŁÓWKA / PRZERWA -->
+            <div id="stageIntroScreen" class="text-center space-y-6 animate-pop">
+                <div class="inline-block px-5 py-2 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold tracking-widest uppercase text-sm">
+                    Witamy na skoczni!
+                </div>
+                <h1 class="font-display text-5xl sm:text-7xl lg:text-8xl font-bold uppercase tracking-tight leading-none">
+                    Kto zgarnie <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-amber-300">Kryształową Kulę?</span>
+                </h1>
+                <p class="text-slate-300 text-lg sm:text-2xl max-w-3xl mx-auto">
+                    4 rundy bez litości • Podchwytliwe przepisy FIS • Wyzwania fizyczne na żywo
+                </p>
+            </div>
+
+            <!-- TRYB 2: AKTYWNE PYTANIE LUB WYZWANIE -->
+            <div id="stageGameScreen" class="hidden w-full space-y-6 animate-pop">
+                <!-- Nagłówek karty: Runda + Aktywny zawodnik + Stawka -->
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <span id="stageCategoryBadge" class="px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold uppercase tracking-wider text-sm sm:text-base shadow-lg">
+                            RUNDA 1 • PYTANIE
+                        </span>
+                        <span id="stageActivePlayerBadge" class="px-4 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-sm sm:text-base">
+                            Odpowiada: Gracz 1
+                        </span>
+                    </div>
+                    <div id="stagePointsBadge" class="px-5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-300 font-display text-xl sm:text-2xl font-bold">
+                        STAWKA: 10 PKT
+                    </div>
+                </div>
+
+                <!-- Główna karta pytania / wyzwania -->
+                <div id="stageMainCard" class="bg-slate-900/90 border-2 border-sky-400/40 rounded-3xl p-8 sm:p-12 shadow-2xl animate-glow backdrop-blur-md">
+                    <p id="stageQuestionText" class="text-2xl sm:text-4xl lg:text-5xl font-bold text-center leading-snug text-white">
+                        Oczekiwanie na pytanie z reżyserki...
+                    </p>
+
+                    <!-- Opcje A, B, C, D -->
+                    <div id="stageOptionsGrid" class="hidden grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+                        <!-- Wypełniane dynamicznie -->
+                    </div>
+
+                    <!-- Odsłonięta odpowiedź -->
+                    <div id="stageRevealedBox" class="hidden mt-8 pt-6 border-t border-white/15 text-center animate-pop">
+                        <span class="text-xs uppercase tracking-[0.2em] text-emerald-400 font-bold block mb-2">Poprawna odpowiedź / Werdykt</span>
+                        <div id="stageRevealedAnswer" class="inline-block px-8 py-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 text-2xl sm:text-4xl font-extrabold">
+                            —
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRYB 3: PEŁNA TABELA WYNIKÓW -->
+            <div id="stageStandingsScreen" class="hidden w-full max-w-4xl space-y-6 animate-pop">
+                <div class="text-center space-y-2">
+                    <span class="text-sky-400 font-bold uppercase tracking-widest text-sm">Klasyfikacja Generalna</span>
+                    <h2 class="font-display text-4xl sm:text-6xl font-bold uppercase">Aktualne Wyniki</h2>
+                </div>
+                <div id="stageStandingsList" class="space-y-3">
+                    <!-- Generowane dynamicznie -->
+                </div>
+            </div>
+        </main>
+
+        <!-- DOLNY PASEK Z WYNIKAMI ZAWODNIKÓW + TICKER -->
+        <footer class="relative z-10 bg-slate-950/90 border-t border-white/10 backdrop-blur-md">
+            <!-- Pasek zawodników na żywo -->
+            <div id="stageBottomPlayers" class="max-w-7xl mx-auto px-6 py-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- Generowane dynamicznie -->
+            </div>
+            <!-- Belka informacyjna -->
+            <div class="bg-sky-600 text-slate-950 font-bold text-xs sm:text-sm py-1.5 px-6 flex items-center justify-between">
+                <span class="uppercase tracking-wider font-black">LIVE STUDIO</span>
+                <span id="stageTickerText" class="truncate px-4">PUCHAR ŚWIATA W WIEDZY • RUNDA NA ŻYWO • UWAGA NA PRZELICZNIKI ZA WIATR!</span>
+                <span class="hidden sm:inline font-mono">FIS QUIZ ENGINE</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // ==================== BAZA PYTAŃ I WYZWAŃ (START) ====================
+        const DEFAULT_BANK = [
+            {
+                id: 'q1',
+                type: 'r1',
+                typeName: 'Runda 1 • Szybka Rozgrzewka',
+                points: 10,
+                question: 'Ile punktów za styl otrzymuje skoczek od pojedynczego sędziego za absolutnie idealny skok z telemarkiem?',
+                options: ['A: 18.5 pkt', 'B: 19.5 pkt', 'C: 20.0 pkt', 'D: 25.0 pkt'],
+                answer: 'C: 20.0 pkt (maksymalnie 60 pkt z trzech liczących się not)',
+                tip: 'Zapytaj gracza, czy pamięta skoczków, którzy dostali komplet pięciu dwudziestek (np. Funaki, Hannawald, Małysz, Stoch).'
+            },
+            {
+                id: 'q2',
+                type: 'r1',
+                typeName: 'Runda 1 • Szybka Rozgrzewka',
+                points: 10,
+                question: 'Który skoczek jako pierwszy w historii wygrał wszystkie 4 konkursy jednego Turnieju Czterech Skoczni?',
+                options: ['A: Janne Ahonen', 'B: Sven Hannawald', 'C: Adam Małysz', 'D: Kamil Stoch'],
+                answer: 'B: Sven Hannawald (sezon 2001/2002)',
+                tip: 'Później dokonali tego jeszcze Kamil Stoch (2017/18) oraz Ryoyu Kobayashi (2018/19).'
+            },
+            {
+                id: 'q3',
+                type: 'r1',
+                typeName: 'Runda 1 • Szybka Rozgrzewka',
+                points: 10,
+                question: 'Jaką literą oznacza się punkt konstrukcyjny skoczni narciarskiej?',
+                options: ['A: Punkt H', 'B: Punkt K', 'C: Punkt P', 'D: Punkt S'],
+                answer: 'B: Punkt K (np. K-125 na Wielkiej Krokwi)',
+                tip: 'Punkt HS to Hill Size (rozmiar skoczni).'
+            },
+            {
+                id: 'q4',
+                type: 'r2',
+                typeName: 'Runda 2 • Przeliczniki i Pułapki',
+                points: 20,
+                question: 'Jury obniża belkę startową tuż przed skokiem lidera na jego prośbę (trenera). Co musi zrobić zawodnik, aby otrzymać dodatkowe punkty za belkę?',
+                options: [],
+                answer: 'Musi osiągnąć minimum 95% odległości punktu HS (Hill Size)!',
+                tip: 'MEGA PUŁAPKA! Gdy jury samo obniża belkę – punkty wpadają z automatu. Gdy obniża trener – trzeba dolecieć do 95% HS!'
+            },
+            {
+                id: 'q5',
+                type: 'r2',
+                typeName: 'Runda 2 • Przeliczniki i Pułapki',
+                points: 20,
+                question: 'Ile najwyższych i ile najniższych not sędziowskich odrzuca się po skoku zawodnika w konkursie Pucharu Świata?',
+                options: [],
+                answer: 'Odrzuca się 1 najwyższą i 1 najniższą notę (z 5 sędziów zostają 3 środkowe).',
+                tip: 'Dlatego maksymalna nota za styl to 3 × 20 = 60 punktów.'
+            },
+            {
+                id: 'q6',
+                type: 'r2',
+                typeName: 'Runda 2 • Przeliczniki i Pułapki',
+                points: 20,
+                question: 'Co w slangu skoków narciarskich oznacza tzw. „płot” lub „fajka” zaraz po wyjściu z progu?',
+                options: [],
+                answer: 'Zbyt wczesne/gwałtowne przejście do fazy lotu lub załamanie w biodrach, przez co skoczek traci wysokość i noszenie.',
+                tip: 'Możesz poprosić gracza, żeby pokazał ten błąd na stojąco!'
+            },
+            {
+                id: 'c1',
+                type: 'challenge',
+                typeName: '🔥 WYZWANIE FIZYCZNE • POZYCJA NAJAZDOWA',
+                points: 25,
+                question: 'WYZWANIE: Przyjmij niską pozycję najazdową (uda równolegle do podłogi, ręce wzdłuż tułowia) i utrzymaj ją przez 30 sekund, wymieniając w tym czasie 6 skoczni z kalendarza PŚ!',
+                options: [],
+                answer: 'Zaliczenie: Pełne 30 sekund bez podniesienia bioder + 6 poprawnych nazw skoczni/miejscowości.',
+                tip: 'Włącz stoper na 30 sekund! Jeśli gracz wstanie przed czasem – od razu kliknij Błąd!'
+            },
+            {
+                id: 'c2',
+                type: 'challenge',
+                typeName: '🔥 WYZWANIE STUDIO • LĄDOWANIE TELEMARKIEM',
+                points: 25,
+                question: 'WYZWANIE: Wykonaj skok obunóż z miejsca za wyznaczoną linię i wyląduj idealnym, stabilnym telemarkiem (wykrok, ugięte kolana, ręce w bok) bez zachwiania przez 5 sekund!',
+                options: [],
+                answer: 'Ocena sędziowska (1-20 pkt od prowadzącego i rywali). Brak telemarku = -10 pkt.',
+                tip: 'Świetny moment pod przebitkę w slow-motion na montażu!'
+            },
+            {
+                id: 'c3',
+                type: 'challenge',
+                typeName: '🔥 WYZWANIE SĘDZIOWSKIE • KONTROLA KOMBINEZONU',
+                points: 20,
+                question: 'WYZWANIE: Masz 20 sekund na wymienienie 4 elementów sprzętu skoczka, za których nieregulaminowy wymiar grozi natychmiastowa dyskwalifikacja (DSQ)!',
+                options: [],
+                answer: 'Przykłady: przepuszczalność powietrza kombinezonu, obwód kombinezonu (luz), długość nart (zależna od BMI), grubość wkładek w butach, wiązania.',
+                tip: 'Odliczaj głośno ostatnie 5 sekund!'
+            },
+            {
+                id: 'r4_1',
+                type: 'r4',
+                typeName: 'Runda 4 • FINAŁ VABANK',
+                points: 50,
+                question: 'FINAŁ VABANK: Wymień wszystkich trzech polskich skoczków, którzy zdobyli Kryształową Kulę lub wygrali Turniej Czterech Skoczni, oraz podaj sezony ich triumfów!',
+                options: [],
+                answer: 'Adam Małysz (KK: 00/01, 01/02, 02/03, 06/07; TCS: 00/01), Kamil Stoch (KK: 13/14, 17/18; TCS: 16/17, 17/18, 20/21), Dawid Kubacki (TCS: 19/20).',
+                tip: 'Gracz przed pytaniem deklaruje, ile punktów stawia (do 100% swojego dorobku)!'
+            }
+        ];
+
+        // ==================== STAN APLIKACJI I SYNCHRONIZACJA ====================
+        const STORAGE_KEY = 'skoki_quiz_pro_state_v1';
+        const channel = new BroadcastChannel('skoki_quiz_channel');
+
+        let state = {
+            screenMode: 'intro', // 'intro' | 'game' | 'standings'
+            players: [
+                { id: 1, name: 'Zawodnik 1', score: 0 },
+                { id: 2, name: 'Zawodnik 2', score: 0 }
+            ],
+            activePlayerId: 1,
+            bank: JSON.parse(JSON.stringify(DEFAULT_BANK)),
+            currentItem: DEFAULT_BANK[0],
+            answerRevealed: false,
+            lastResultEffect: null,
+            timerSeconds: 30,
+            timerRunning: false,
+            ticker: 'PUCHAR ŚWIATA W WIEDZY • RUNDA NA ŻYWO • UWAGA NA PRZELICZNIKI ZA WIATR!'
+        };
+
+        let currentMode = null; // 'control' | 'stage'
+        let currentFilter = 'all';
+        let timerInterval = null;
+
+        // Wczytanie stanu z localStorage przy starcie
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {
+                console.warn('Brak zapisanego stanu lub błąd odczytu:', e);
+            }
+        }
+
+        function saveAndBroadcast() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                channel.postMessage(state);
+            } catch (e) {
+                console.warn('Błąd zapisu stanu:', e);
+            }
+            renderAll();
+        }
+
+        // Nasłuch zmian z drugiego okna/karty
+        channel.onmessage = (event) => {
+            if (event.data) {
+                state = event.data;
+                renderAll();
+            }
+        };
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEY && e.newValue) {
+                state = JSON.parse(e.newValue);
+                renderAll();
+            }
+        });
+
+        // ==================== WYBÓR TRYBU PRACY ====================
+        function selectMode(mode) {
+            currentMode = mode;
+            document.getElementById('modeSelector').classList.add('hidden');
+            if (mode === 'control') {
+                document.getElementById('controlView').classList.remove('hidden');
+                startControlTimerLoop();
+            } else {
+                document.getElementById('stageView').classList.remove('hidden');
+            }
+            renderAll();
+        }
+
+        function openStagePopup() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', 'stage');
+            window.open(url.toString(), 'SkokiStageWindow', 'width=1280,height=720');
+            if (!currentMode) {
+                selectMode('control');
+            }
+        }
+
+        function setStageOverlay(mode) {
+            state.screenMode = mode;
+            saveAndBroadcast();
+        }
+
+        // ==================== EFEKTY DŹWIĘKOWE (TONE.JS) ====================
+        async function playSound(type) {
+            try {
+                await Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                const now = Tone.now();
+
+                if (type === 'correct') {
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                    synth.triggerAttackRelease(['C6'], '4n', now + 0.15);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(['F2', 'B2'], '4n', now);
+                    synth.triggerAttackRelease(['E2', 'Bb2'], '2n', now + 0.22);
+                } else if (type === 'challenge') {
+                    synth.triggerAttackRelease(['A4', 'E5'], '16n', now);
+                    synth.triggerAttackRelease(['A4', 'E5'], '16n', now + 0.15);
+                    synth.triggerAttackRelease(['A4', 'E5'], '8n', now + 0.3);
+                } else if (type === 'fanfare') {
+                    synth.triggerAttackRelease(['C4', 'G4'], '8n', now);
+                    synth.triggerAttackRelease(['E4', 'C5'], '8n', now + 0.15);
+                    synth.triggerAttackRelease(['G4', 'E5'], '8n', now + 0.3);
+                    synth.triggerAttackRelease(['C5', 'G5', 'C6'], '2n', now + 0.45);
+                }
+            } catch (err) {
+                console.warn('Audio zablokowane do czasu interakcji:', err);
+            }
+        }
+
+        // ==================== KREATOR I EDYTOR PYTAŃ / WYZWAŃ ====================
+        function openNewItemForm() {
+            document.getElementById('editingItemId').value = '';
+            document.getElementById('formHeaderTitle').textContent = '➕ Nowe pytanie lub wyzwanie';
+            document.getElementById('customType').value = 'r1';
+            document.getElementById('customTypeName').value = '';
+            document.getElementById('customQuestion').value = '';
+            document.getElementById('customOptions').value = '';
+            document.getElementById('customAnswer').value = '';
+            document.getElementById('customTip').value = '';
+            document.getElementById('customPoints').value = 15;
+            document.getElementById('customItemForm').classList.remove('hidden');
+        }
+
+        function openEditModal(id) {
+            if (!id) return;
+            const item = state.bank.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('editingItemId').value = item.id;
+            document.getElementById('formHeaderTitle').textContent = '✏️ Edycja pozycji z scenariusza';
+            document.getElementById('customType').value = item.type;
+            document.getElementById('customTypeName').value = item.typeName || '';
+            document.getElementById('customQuestion').value = item.question;
+            document.getElementById('customOptions').value = (item.options || []).join(', ');
+            document.getElementById('customAnswer').value = item.answer;
+            document.getElementById('customTip').value = item.tip || '';
+            document.getElementById('customPoints').value = item.points;
+            document.getElementById('customItemForm').classList.remove('hidden');
+        }
+
+        function closeCustomForm() {
+            document.getElementById('customItemForm').classList.add('hidden');
+            document.getElementById('editingItemId').value = '';
+        }
+
+        function saveCustomItem() {
+            const editingId = document.getElementById('editingItemId').value;
+            const type = document.getElementById('customType').value;
+            const customLabel = document.getElementById('customTypeName').value.trim();
+            const question = document.getElementById('customQuestion').value.trim();
+            const optionsRaw = document.getElementById('customOptions').value.trim();
+            const answer = document.getElementById('customAnswer').value.trim();
+            const tip = document.getElementById('customTip').value.trim();
+            const points = parseInt(document.getElementById('customPoints').value, 10) || 15;
+
+            if (!question || !answer) return;
+
+            const typeLabels = {
+                r1: 'Runda 1 • Szybka Rozgrzewka',
+                r2: 'Runda 2 • Przeliczniki i Pułapki',
+                challenge: '🔥 WYZWANIE FIZYCZNE / STUDIO',
+                r4: 'Runda 4 • FINAŁ VABANK'
+            };
+
+            const finalTypeName = customLabel || typeLabels[type];
+            const options = optionsRaw ? optionsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+            if (editingId) {
+                const idx = state.bank.findIndex(i => i.id === editingId);
+                if (idx !== -1) {
+                    state.bank[idx] = {
+                        ...state.bank[idx],
+                        type,
+                        typeName: finalTypeName,
+                        points,
+                        question,
+                        options,
+                        answer,
+                        tip: tip || 'Brak dodatkowej wskazówki.'
+                    };
+                    // Jeśli edytowane pytanie jest aktualnie wyświetlane na ekranie, zaktualizuj je na żywo!
+                    if (state.currentItem && state.currentItem.id === editingId) {
+                        state.currentItem = { ...state.bank[idx] };
+                    }
+                }
+            } else {
+                const newItem = {
+                    id: 'custom_' + Date.now(),
+                    type,
+                    typeName: finalTypeName,
+                    points,
+                    question,
+                    options,
+                    answer,
+                    tip: tip || 'Pozycja dodana w reżyserce.'
+                };
+                state.bank.unshift(newItem);
+            }
+
+            closeCustomForm();
+            saveAndBroadcast();
+        }
+
+        function deleteBankItem(id) {
+            if (state.bank.length <= 1) return;
+            state.bank = state.bank.filter(i => i.id !== id);
+            if (state.currentItem && state.currentItem.id === id) {
+                state.currentItem = state.bank[0];
+                state.answerRevealed = false;
+            }
+            if (document.getElementById('editingItemId').value === id) {
+                closeCustomForm();
+            }
+            saveAndBroadcast();
+        }
+
+        function moveBankItem(id, direction) {
+            const idx = state.bank.findIndex(i => i.id === id);
+            if (idx === -1) return;
+            const targetIdx = idx + direction;
+            if (targetIdx < 0 || targetIdx >= state.bank.length) return;
+            const temp = state.bank[idx];
+            state.bank[idx] = state.bank[targetIdx];
+            state.bank[targetIdx] = temp;
+            saveAndBroadcast();
+        }
+
+        function restoreDefaultBank() {
+            state.bank = JSON.parse(JSON.stringify(DEFAULT_BANK));
+            state.currentItem = state.bank[0];
+            state.answerRevealed = false;
+            closeCustomForm();
+            saveAndBroadcast();
+        }
+
+        function addPlayer(e) {
+            e.preventDefault();
+            const input = document.getElementById('newPlayerName');
+            const name = input.value.trim();
+            if (!name) return;
+            const newId = Date.now();
+            state.players.push({ id: newId, name, score: 0 });
+            if (!state.activePlayerId) state.activePlayerId = newId;
+            input.value = '';
+            saveAndBroadcast();
+        }
+
+        function removePlayer(id) {
+            if (state.players.length <= 1) return;
+            state.players = state.players.filter(p => p.id !== id);
+            if (state.activePlayerId === id) {
+                state.activePlayerId = state.players[0].id;
+            }
+            saveAndBroadcast();
+        }
+
+        function setActivePlayer(id) {
+            state.activePlayerId = id;
+            saveAndBroadcast();
+        }
+
+        function adjustScore(id, delta) {
+            const player = state.players.find(p => p.id === id);
+            if (player) {
+                player.score += delta;
+                saveAndBroadcast();
+            }
+        }
+
+        function adjustActiveScore(delta) {
+            adjustScore(state.activePlayerId, delta);
+        }
+
+        function applyActiveModifier(type) {
+            const player = state.players.find(p => p.id === state.activePlayerId);
+            if (!player) return;
+            if (type === 'double') {
+                player.score = player.score * 2;
+                playSound('fanfare');
+            } else if (type === 'zero') {
+                player.score = 0;
+                playSound('wrong');
+            }
+            saveAndBroadcast();
+        }
+
+        function selectBankItem(id) {
+            const item = state.bank.find(i => i.id === id);
+            if (!item) return;
+            state.currentItem = item;
+            state.answerRevealed = false;
+            state.lastResultEffect = null;
+            state.screenMode = 'game';
+            if (item.type === 'challenge') {
+                playSound('challenge');
+            }
+            saveAndBroadcast();
+        }
+
+        function revealAnswerOnStage() {
+            state.answerRevealed = true;
+            state.screenMode = 'game';
+            saveAndBroadcast();
+        }
+
+        function markResult(res) {
+            const pts = state.currentItem ? state.currentItem.points : 10;
+            if (res === 'correct') {
+                adjustActiveScore(pts);
+                state.answerRevealed = true;
+                state.lastResultEffect = 'correct';
+                playSound('correct');
+            } else {
+                adjustActiveScore(-Math.round(pts / 2));
+                state.lastResultEffect = 'wrong';
+                playSound('wrong');
+            }
+            saveAndBroadcast();
+        }
+
+        function updateTicker() {
+            const val = document.getElementById('tickerInput').value.trim();
+            if (val) {
+                state.ticker = val;
+                saveAndBroadcast();
+            }
+        }
+
+        // ==================== STOPER ====================
+        function setTimer(sec) {
+            state.timerSeconds = sec;
+            state.timerRunning = false;
+            saveAndBroadcast();
+        }
+
+        function toggleTimer() {
+            state.timerRunning = !state.timerRunning;
+            saveAndBroadcast();
+        }
+
+        function startControlTimerLoop() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (state.timerRunning && state.timerSeconds > 0) {
+                    state.timerSeconds -= 1;
+                    if (state.timerSeconds === 0) {
+                        state.timerRunning = false;
+                        playSound('wrong');
+                    }
+                    saveAndBroadcast();
+                }
+            }, 1000);
+        }
+
+        function filterBank(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-btn px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 text-xs font-bold cursor-pointer';
+                } else {
+                    btn.className = 'filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer';
+                }
+            });
+            renderBank();
+        }
+
+        function resetFullGame() {
+            state.players.forEach(p => p.score = 0);
+            state.screenMode = 'intro';
+            state.answerRevealed = false;
+            state.timerSeconds = 30;
+            state.timerRunning = false;
+            saveAndBroadcast();
+        }
+
+        // ==================== RENDEROWANIE UI ====================
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function renderAll() {
+            if (currentMode === 'control') {
+                renderControlView();
+            } else if (currentMode === 'stage') {
+                renderStageView();
+            }
+        }
+
+        function renderControlView() {
+            // Stoper
+            document.getElementById('controlTimerDisplay').textContent = formatTime(state.timerSeconds);
+            const tBtn = document.getElementById('timerToggleBtn');
+            tBtn.textContent = state.timerRunning ? '⏸ Pauza' : '▶ Start';
+            tBtn.className = state.timerRunning
+                ? 'px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer'
+                : 'px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm cursor-pointer';
+
+            // Lista graczy
+            const playersContainer = document.getElementById('controlPlayersList');
+            playersContainer.innerHTML = state.players.map(p => {
+                const isActive = p.id === state.activePlayerId;
+                return `
+                    <div onclick="setActivePlayer(${p.id})" class="p-3 rounded-xl border transition cursor-pointer ${isActive ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-950 border-slate-800 hover:border-slate-700'}">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full ${isActive ? 'bg-sky-400 animate-pulse' : 'bg-slate-600'}"></span>
+                                <span class="font-bold text-sm text-white">${p.name}</span>
+                            </div>
+                            <button onclick="event.stopPropagation(); removePlayer(${p.id})" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-display text-2xl font-bold text-amber-400">${p.score} pkt</span>
+                            <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                <button onclick="adjustScore(${p.id}, -10)" class="px-2 py-1 rounded bg-slate-800 hover:bg-rose-900 text-xs font-bold">-10</button>
+                                <button onclick="adjustScore(${p.id}, 10)" class="px-2 py-1 rounded bg-slate-800 hover:bg-emerald-900 text-xs font-bold">+10</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Aktualne pytanie w reżyserce
+            const item = state.currentItem;
+            if (item) {
+                document.getElementById('controlItemBadge').textContent = item.typeName;
+                document.getElementById('controlItemPoints').textContent = `Stawka: ${item.points} pkt`;
+                document.getElementById('controlQuestionText').textContent = item.question;
+                document.getElementById('controlSecretAnswer').textContent = item.answer;
+                document.getElementById('controlHostTip').textContent = '💡 Wskazówka: ' + (item.tip || '');
+
+                const optBox = document.getElementById('controlOptionsBox');
+                if (item.options && item.options.length > 0) {
+                    optBox.classList.remove('hidden');
+                    optBox.innerHTML = item.options.map(opt => `
+                        <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-semibold text-slate-300">${opt}</div>
+                    `).join('');
+                } else {
+                    optBox.classList.add('hidden');
+                }
+            }
+
+            renderBank();
+        }
+
+        function renderBank() {
+            const list = document.getElementById('bankList');
+            const filtered = currentFilter === 'all'
+                ? state.bank
+                : state.bank.filter(i => i.type === currentFilter);
+
+            list.innerHTML = filtered.map(item => {
+                const isSelected = state.currentItem && state.currentItem.id === item.id;
+                const isChallenge = item.type === 'challenge';
+                return `
+                    <div onclick="selectBankItem('${item.id}')" class="group p-3 rounded-xl border transition cursor-pointer ${isSelected ? 'bg-sky-500/20 border-sky-400' : 'bg-slate-950 border-slate-800 hover:border-slate-600'}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[11px] font-bold uppercase truncate ${isChallenge ? 'text-amber-400' : 'text-sky-400'}">${item.typeName}</span>
+                            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                                <span class="text-xs font-bold text-slate-400 mr-1">${item.points} pkt</span>
+                                <button onclick="moveBankItem('${item.id}', -1)" title="Przesuń wyżej" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] cursor-pointer">▲</button>
+                                <button onclick="moveBankItem('${item.id}', 1)" title="Przesuń niżej" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] cursor-pointer">▼</button>
+                                <button onclick="openEditModal('${item.id}')" title="Edytuj treść i punkty" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 text-[11px] cursor-pointer">✏️</button>
+                                <button onclick="deleteBankItem('${item.id}')" title="Usuń z listy" class="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 text-[11px] cursor-pointer">🗑️</button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-200 line-clamp-2 font-medium">${item.question}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderStageView() {
+            // Stoper sceniczny
+            const timerEl = document.getElementById('stageTimerDisplay');
+            timerEl.textContent = formatTime(state.timerSeconds);
+            timerEl.className = state.timerSeconds <= 5 && state.timerSeconds > 0
+                ? 'font-display text-4xl sm:text-5xl font-bold text-rose-500 animate-ping tabular-nums'
+                : 'font-display text-4xl sm:text-5xl font-bold text-white tabular-nums';
+
+            // Przełączanie ekranów scenicznych
+            const intro = document.getElementById('stageIntroScreen');
+            const game = document.getElementById('stageGameScreen');
+            const standings = document.getElementById('stageStandingsScreen');
+
+            intro.classList.add('hidden');
+            game.classList.add('hidden');
+            standings.classList.add('hidden');
+
+            if (state.screenMode === 'intro') {
+                intro.classList.remove('hidden');
+            } else if (state.screenMode === 'standings') {
+                standings.classList.remove('hidden');
+                const sorted = [...state.players].sort((a, b) => b.score - a.score);
+                document.getElementById('stageStandingsList').innerHTML = sorted.map((p, idx) => `
+                    <div class="flex items-center justify-between px-8 py-5 rounded-2xl border ${idx === 0 ? 'bg-amber-400/20 border-amber-400 text-amber-200' : 'bg-slate-900/90 border-white/10 text-white'}">
+                        <div class="flex items-center gap-5">
+                            <span class="font-display text-3xl font-bold w-10">${idx + 1}.</span>
+                            <span class="text-2xl sm:text-3xl font-bold">${p.name}</span>
+                        </div>
+                        <span class="font-display text-3xl sm:text-4xl font-bold text-sky-400">${p.score} PKT</span>
+                    </div>
+                `).join('');
+            } else {
+                game.classList.remove('hidden');
+                const item = state.currentItem;
+                const activePlayer = state.players.find(p => p.id === state.activePlayerId);
+
+                if (item) {
+                    const isChallenge = item.type === 'challenge';
+                    const badge = document.getElementById('stageCategoryBadge');
+                    badge.textContent = item.typeName;
+                    badge.className = isChallenge
+                        ? 'px-4 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold uppercase tracking-wider text-sm sm:text-base shadow-lg'
+                        : 'px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold uppercase tracking-wider text-sm sm:text-base shadow-lg';
+
+                    document.getElementById('stageActivePlayerBadge').textContent = activePlayer
+                        ? `Na belce: ${activePlayer.name}`
+                        : 'Runda otwarta';
+
+                    document.getElementById('stagePointsBadge').textContent = `STAWKA: ${item.points} PKT`;
+                    document.getElementById('stageQuestionText').textContent = item.question;
+
+                    // Opcje A B C D
+                    const optGrid = document.getElementById('stageOptionsGrid');
+                    if (item.options && item.options.length > 0) {
+                        optGrid.classList.remove('hidden');
+                        optGrid.classList.add('grid');
+                        optGrid.innerHTML = item.options.map(opt => `
+                            <div class="px-6 py-4 rounded-2xl bg-slate-950/80 border border-sky-400/30 text-xl sm:text-2xl font-bold text-slate-100">
+                                ${opt}
+                            </div>
+                        `).join('');
+                    } else {
+                        optGrid.classList.add('hidden');
+                        optGrid.classList.remove('grid');
+                    }
+
+                    // Odsłonięta odpowiedź
+                    const revBox = document.getElementById('stageRevealedBox');
+                    if (state.answerRevealed) {
+                        revBox.classList.remove('hidden');
+                        document.getElementById('stageRevealedAnswer').textContent = item.answer;
+                    } else {
+                        revBox.classList.add('hidden');
+                    }
+
+                    // Efekt wizualny błędu
+                    const mainCard = document.getElementById('stageMainCard');
+                    if (state.lastResultEffect === 'wrong') {
+                        mainCard.classList.add('animate-shake', 'border-rose-500');
+                    } else {
+                        mainCard.classList.remove('animate-shake', 'border-rose-500');
+                    }
+                }
+            }
+
+            // Dolny pasek graczy
+            document.getElementById('stageBottomPlayers').innerHTML = state.players.map(p => {
+                const isActive = p.id === state.activePlayerId;
+                return `
+                    <div class="px-4 py-2.5 rounded-xl border flex items-center justify-between transition ${isActive ? 'bg-sky-500/20 border-sky-400 shadow-lg shadow-sky-500/10' : 'bg-slate-900/80 border-white/10'}">
+                        <span class="font-bold text-sm sm:text-base truncate ${isActive ? 'text-sky-300' : 'text-slate-300'}">${p.name}</span>
+                        <span class="font-display text-xl sm:text-2xl font-bold text-white ml-2">${p.score}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Ticker
+            document.getElementById('stageTickerText').textContent = state.ticker;
+        }
+
+        // Inicjalizacja po załadowaniu strony
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedState();
+            const params = new URLSearchParams(window.location.search);
+            const urlMode = params.get('mode');
+            if (urlMode === 'stage' || urlMode === 'control') {
+                selectMode(urlMode);
+            }
+        });
+    </script>
+</body>
+</html>
