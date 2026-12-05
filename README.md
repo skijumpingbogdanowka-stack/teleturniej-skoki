@@ -1,1 +1,0 @@
-# teleturniej-skoki
